@@ -5,6 +5,9 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # Fork-only: lets the owner run the suite on demand while push/PR events from
+  # the automation credential cannot start workflows.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
