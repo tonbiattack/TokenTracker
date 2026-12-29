@@ -414,9 +414,11 @@ function createMcpHttpHandler({
   function checkAuth(req) {
     if (!token) return true;
     const header = typeof req.headers.authorization === "string" ? req.headers.authorization : "";
-    const match = /^Bearer\s+(.+)$/i.exec(header);
-    if (!match) return false;
-    const provided = Buffer.from(match[1].trim());
+    const prefix = "bearer ";
+    if (header.length <= prefix.length || header.slice(0, prefix.length).toLowerCase() !== prefix) {
+      return false;
+    }
+    const provided = Buffer.from(header.slice(prefix.length).trim());
     const expected = Buffer.from(token);
     if (provided.length !== expected.length) return false;
     return crypto.timingSafeEqual(provided, expected);
@@ -607,7 +609,8 @@ async function startMcpServer(options = {}) {
       }
     }
     handler(req, res, requestUrl).catch((error) => {
-      if (!res.headersSent) sendJson(res, 500, { error: error?.message || "Internal error" });
+      logger.error?.("[mcp] request handler failed:", error);
+      if (!res.headersSent) sendJson(res, 500, { error: "Internal error" });
       else res.end();
     });
   });
